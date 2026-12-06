@@ -1,5 +1,7 @@
-# Sandblox
-Roblox bootleg attempt 2
+# Tessel
+Sandbox game thing unrelated to anything that already exists
+
+To lazy to rebrand the repo title for now
 
 https://discord.gg/rq9XzhFnAC
 
