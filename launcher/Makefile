@@ -6,10 +6,10 @@ CFLAGS   := -Wall -Wextra -O3 -Iinclude
 CXXFLAGS := $(CFLAGS) -std=c++17
 
 ifeq ($(OS),Windows_NT)
-	TARGET := sblauncher
+	TARGET := tessellauncher
 	LDFLAGS := -lSDL3 -lSDL3_image -lgdi32 -lopengl32 -lglew32 resource.res
 else
-	TARGET := sblauncher.$(shell uname -m)
+	TARGET := tessellauncher.$(shell uname -m)
 	LDFLAGS := -lm -lSDL3 -lSDL3_image -lGL -lGLEW
 endif
 

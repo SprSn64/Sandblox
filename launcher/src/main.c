@@ -77,7 +77,7 @@ bool between(float input, float min, float max){return(input >= min && input <= 
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]){
 	(void)appstate; (void)argv;
-	SDL_SetAppMetadata("SandBlox Launcher", version, NULL);
+	SDL_SetAppMetadata("Tessel Launcher", version, NULL);
 	
 	for(int i=0; i < argc; i++){
 		//printf("%s\n", argv[i]);
@@ -88,8 +88,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]){
 		return SDL_APP_FAILURE;
 	}
 
-	char windowName[64] = "Sandblox Launcher vXX.XX";
-	sprintf(windowName, "Sandblox Launcher v%s", version);
+	char windowName[64] = "Tessel Launcher vXX.XX";
+	sprintf(windowName, "Tessel Launcher v%s", version);
 
 	if(!SDL_CreateWindowAndRenderer(windowName, windowScale.x, windowScale.y, SDL_WINDOW_RESIZABLE * 0, &window, &renderer)){
 		SDL_Log("Couldn't create window/renderer: %s", SDL_GetError());
@@ -99,7 +99,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]){
 	SDL_SetWindowMinimumSize(window, 320, 240);
 	SDL_SetRenderVSync(renderer, 1);
 	
-	basePath = SDL_GetPrefPath("Sandblox", "Sandblox");
+	basePath = SDL_GetPrefPath("Tessel", "Tessel");
 
 	fontTex = newTexture("assets/font.png", SDL_SCALEMODE_LINEAR);
 	defaultFont = (Font){fontTex, 32, (SDL_Point){32, 32}, (SDL_Point){8, 8}, (SDL_FPoint){6, 0}, 16};

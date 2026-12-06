@@ -133,7 +133,7 @@ CodeBlock testCodeBlock;
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]){
 	(void)appstate;
 	client.version = "0.04 INDEV";
-	SDL_SetAppMetadata("SandBlox", client.version, NULL);
+	SDL_SetAppMetadata("Tessel", client.version, NULL);
 
 	DIR* assetsDir = opendir("assets");
 	if(!assetsDir){
@@ -143,7 +143,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]){
 	closedir(assetsDir);
 
 	clientPath = SDL_GetCurrentDirectory();
-	basePath = SDL_GetPrefPath("Sandblox", "Sandblox");
+	basePath = SDL_GetPrefPath("Tessel", "Tessel");
 
 	char *mapToLoad = "assets/gamefile.json";
 
@@ -174,8 +174,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]){
 		return SDL_APP_FAILURE;
 	}
 
-	char windowName[64] = "Sandblox vXX.XX";
-	sprintf(windowName, "Sandblox v%s", client.version);
+	char windowName[64] = "Tessel vXX.XX";
+	sprintf(windowName, "Tessel v%s", client.version);
 	if(!(window = SDL_CreateWindow(windowName, windowScale.x, windowScale.y, SDL_WINDOW_RESIZABLE | SDL_WINDOW_OPENGL | SDL_WINDOW_MAXIMIZED))){
 		printf("Couldn't create window: %s", SDL_GetError());
 		return SDL_APP_FAILURE;

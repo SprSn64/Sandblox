@@ -169,7 +169,7 @@ void buttonLaunch(Button* item, char* runArgs){
 	
 #ifdef _WIN32
 	SetCurrentDirectory(gameDir);
-	sprintf(command, "sandblox.exe %s", newRunArgs);
+	sprintf(command, "tessel.exe %s", newRunArgs);
 	int systReturn = system(command);
 	SetCurrentDirectory(ogDir);
 
@@ -185,7 +185,7 @@ void buttonLaunch(Button* item, char* runArgs){
 #elif defined(__arm__)
 			char *arch = "arm";
 #endif
-		sprintf(command, "cd %s \n ./sandblox.%s %s \n cd %s", gameDir, arch, newRunArgs, ogDir);
+		sprintf(command, "cd %s \n ./tessel.%s %s \n cd %s", gameDir, arch, newRunArgs, ogDir);
 
 		int systReturn = system(command);
 #endif // __linux__
