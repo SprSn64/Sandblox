@@ -44,6 +44,7 @@ extern DataType particleClass;
 
 typedef struct TextBubbleData{
 	DataObj* target;
+	Vector3 targetOffset;
 	SDL_FPoint size;
 	char* text;
 } TextBubbleData;

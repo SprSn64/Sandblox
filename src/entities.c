@@ -479,11 +479,23 @@ extern TextureRef* textBubbleTex;
 void textBubbleInit(DataObj* object){
 	TextBubbleData* handler = calloc(1, sizeof(TextBubbleData));
 	handler->size = (SDL_FPoint){3, 3};
+	handler->targetOffset = (Vector3){0, 0, 0};
+	handler->target = NULL;
 	object->objOther = handler;
 }
 void textBubbleUpdate(DataObj* object){
 	TextBubbleData* handler = object->objOther;
 	(void)handler;
+
+	if(!handler->target) return;
+
+	Vector3 targetOffset = (Vector3){
+		object->pos.x - handler->targetOffset.x - handler->target->pos.x,
+		object->pos.y - handler->targetOffset.y - handler->size.y - handler->target->pos.y,
+		object->pos.z - handler->targetOffset.z - handler->target->pos.z
+	};
+
+	object->pos = vec3Add(object->pos, vec3Mult(targetOffset, (Vector3){-deltaTime, -deltaTime, -deltaTime}));
 }
 void textBubbleDraw(DataObj* object){
 	TextBubbleData* handler = object->objOther;
@@ -501,6 +513,22 @@ void textBubbleDraw(DataObj* object){
 	float* partTranslate = translateMatrix(partRot, object->pos);
 	drawMeshOpenGL(planePrim, partTranslate, (SDL_FColor){1, 1, 1, 1}, textBubbleTex);
 	free(partScale); free(centerTrans); free(partRot); free(partTranslate);
+
+	if(handler->target){
+		Vector3 targetOffset = (Vector3){
+			object->pos.x - handler->targetOffset.x - handler->target->pos.x,
+			object->pos.y - handler->targetOffset.y - handler->size.y * 0.5 - handler->target->pos.y,
+			object->pos.z - handler->targetOffset.z - handler->target->pos.z
+		};
+
+		float* tailRot = rotateMatrix(defaultMatrix, (Vector3){0, client.gameWorld->currCamera->rot.y, 0}, ROT_XYZ);
+		float* tailTranslate = translateMatrix(tailRot, vec3Add(object->pos, (Vector3){0, -handler->size.y * 0.25, 0}));
+		tailTranslate[1] = targetOffset.x; 
+		tailTranslate[5] = targetOffset.y;
+		tailTranslate[9] = targetOffset.z;
+		drawMeshOpenGL(cubePrim, tailTranslate, (SDL_FColor){1, 1, 1, 1}, NULL);
+		free(tailTranslate); free(tailRot);
+	}
 
 	if(!handler->text) goto textDrawSkip;
 	float textRatio = bufferGLText(textBufferTex, &defaultFont, handler->text, 4);
