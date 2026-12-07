@@ -27,9 +27,11 @@ typedef enum gameKeybinds{
 typedef float mat4[16];
 
 typedef struct{
+	float x, y;
+} Vector2;
+typedef struct{
 	float x, y, z;
 } Vector3;
-
 typedef struct{
 	float x, y, z, w;
 } Vector4;

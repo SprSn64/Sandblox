@@ -51,7 +51,7 @@ void initPages(){
 	sidePanel.buttonList = sidePanelButtons;
 
 	Button* gamePageButtons = malloc(sizeof(Button) * 5);
-	gamePageButtons[0] = newLableButton(regularButtonLaunch, "Launch Sandblox", (SDL_FRect){66, 446, 284, 32});
+	gamePageButtons[0] = newLableButton(regularButtonLaunch, "Launch Tessel", (SDL_FRect){66, 446, 284, 32});
 	gamePageButtons[1] = newLableButton(studioButtonLaunch, "Launch In Studio", (SDL_FRect){352, 446, 284, 32});
 	gamePageButtons[2] = newLableButton(buttonSelectClient, "Set Client", (SDL_FRect){510, 2, 128, 16});
 	gamePageButtons[3] = newLableButton(buttonRefreshMaps, "Refresh Map List", (SDL_FRect){380, 2, 128, 16});

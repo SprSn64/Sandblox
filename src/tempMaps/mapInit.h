@@ -3,5 +3,6 @@
 
 #include "knight.h"
 #include "plates.h"
+#include "canvas.h"
 
 #endif

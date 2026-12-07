@@ -58,6 +58,7 @@ void (*getFunctionByName(const char* name))(DataObj*) {
     if(!strcmp(name, "knightHoverFunc")) return knightHoverFunc;
 
     if(!strcmp(name, "PLATE_mainLoop")) return PLATE_mainLoop;
+    if(!strcmp(name, "CANVAS_mainLoop")) return CANVAS_mainLoop;
     return NULL;
 }
 

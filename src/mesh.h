@@ -5,6 +5,9 @@
 #include "renderer.h"
 #include "textures.h"
 
+Mesh *addMeshToList(Mesh* mesh);
+void freeMesh(Mesh* mesh);
+
 Mesh *loadMeshFromObj(char* path, bool persistent);
 Mesh* genTorusMesh(float outerRad, float innerRad, Uint16 ringRes, Uint16 ringCount);
 Mesh* genCylinderMesh(float btmRad, float topRad, float length, int res);
