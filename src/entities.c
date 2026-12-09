@@ -270,24 +270,29 @@ extern float aspectRatio;
 void cameraInit(DataObj* object){
 	Camera *cam = calloc(1, sizeof(Camera));
 	cam->fov = 90; cam->zoom = 90; cam->focusDist = 16;
-	cam->proj = projMatrix(cam->fov, aspectRatio, 0.1, 100000);
 	object->props[OBJVAL_OTHER] = cam;
+
+	cam->pos = object->pos;
+	cam->rot = object->rot;
 }
 void cameraUpdate(DataObj* object){
 	Camera *cam = object->props[OBJVAL_OTHER];
 	if(cam == NULL) return;
 
-	free(cam->transform);
-	cam->transform = genMatrix(object->pos, object->scale, object->rot);
+	object->pos = cam->pos;
+	object->rot = cam->rot;
 }
 extern Mesh *cameraMesh;
 extern TextureRef *cameraTex;
 void cameraDraw(DataObj* object){
 	Camera *cam = object->props[OBJVAL_OTHER];
 	if(cam == NULL) return;
+	cam->pos = object->pos;
+	cam->rot = object->rot;
+
 	if(!client.debug || client.gameWorld->currCamera == cam) return;
 
-	drawMeshOpenGL(cameraMesh, cam->transform, (SDL_FColor){1, 1, 1, 1}, cameraTex);
+	drawMeshOpenGL(cameraMesh, object->transform, (SDL_FColor){1, 1, 1, 1}, cameraTex);
 }
 void cameraDestroy(DataObj* object){
 	free(object->props[OBJVAL_OTHER]);

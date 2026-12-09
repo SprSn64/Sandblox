@@ -32,6 +32,7 @@ void PLATE_genPlates(DataObj *item){
 		}, item->pos);
 
 		CollisionHull *collider = malloc(sizeof(CollisionHull));
+		collider->active = false;
 		collider->shape = COLLHULL_CUBE;
 		collider->offset = (Vector3){0, 0, 0}; collider->scale = newPlate->scale;
 		newPlate->objColl = collider;

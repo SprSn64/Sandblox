@@ -376,7 +376,8 @@ void renderGame(FrameBuffer* target, Camera* cam, bool renderGui){
 
 	free(camTranslated); 
 
-	cam->proj = projMatrix(cam->fov, (float)renderRes.x / renderRes.y, 0.1, 100000);
+	float viewAspect = (float)renderRes.x / renderRes.y;
+	cam->proj = projMatrix(cam->fov, viewAspect, 0.1, 100000);
 
 	float *camRotMatrix = rotateMatrix(defaultMatrix, vec3Mult(cam->rot, invVec3), ROT_YXZ);
 	glUniformMatrix4fv(glLocs[GLVAL_PROJMATRIX], 1, GL_FALSE, cam->proj);
@@ -445,8 +446,10 @@ void renderGame(FrameBuffer* target, Camera* cam, bool renderGui){
 	if(!renderGui)
 		goto gameRenderGUISkip;
 
+	float* panelGuiMatrix = isoProjMatrix(1, viewAspect, 0.01, 1000);
+
 	setGlValue(GL_DEPTH_TEST, false); setGlValue(GL_BLEND, true);
-	glUniformMatrix4fv(glLocs[GLVAL_PROJMATRIX], 1, GL_FALSE, guiMatrix);
+	glUniformMatrix4fv(glLocs[GLVAL_PROJMATRIX], 1, GL_FALSE, panelGuiMatrix);
 	glUniformMatrix4fv(glLocs[GLVAL_VIEWMATRIX], 1, GL_FALSE, defaultMatrix);
 	resFloat[0] = 0; resFloat[1] = 0;
 	glUniform2fv(glLocs[GLVAL_RESOLUTION], 1, resFloat);
@@ -458,16 +461,19 @@ void renderGame(FrameBuffer* target, Camera* cam, bool renderGui){
 
 	if(SDL_GetWindowFlags(window) & SDL_WINDOW_MOUSE_FOCUS){
 		SDL_FPoint cursorDrawPos = camMoveMode == 1 ? storedMousePos : mousePos;
-		if(camMoveMode == 2) cursorDrawPos = (SDL_FPoint){windowScale.x >> 1, windowScale.y >> 1};
+		if(camMoveMode == 2) cursorDrawPos = (SDL_FPoint){renderRes.x >> 1, renderRes.y >> 1};
 		float* cursorMatrix = genMatrix(
 			screenToGL((Vector3){floor(cursorDrawPos.x), floor(cursorDrawPos.y), 0}), 
-			(Vector3){(32.f / windowScale.x) * aspectRatio * 2, 1, (32.f / windowScale.y) * 2}, 
+			(Vector3){(32.f / renderRes.x) * viewAspect * 2, 1, (32.f / renderRes.y) * 2}, 
 			(Vector3){HALFPI, 0, 0});
 		drawMeshOpenGL(planePrim, cursorMatrix, (SDL_FColor){1, 1, 1, 1}, cursorTex);
 		free(cursorMatrix);
 	}
 
+	free(panelGuiMatrix);
+
 gameRenderGUISkip:
+	glUniformMatrix4fv(glLocs[GLVAL_PROJMATRIX], 1, GL_FALSE, guiMatrix);
 	free(cam->transform);
 	free(cam->proj);
 }
@@ -507,6 +513,8 @@ SDL_AppResult SDL_AppIterate(void *appstate){
 	}
 
 	bool mainWindowFocus = SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS;
+
+	if(client.studio && client.pause) goto mainCameraSkip;
 	if(client.gameWorld->currCamera->focusDist == 0 && !client.pause){
 		if(camMoveMode != 2){
 			storedMousePos = mousePos;
@@ -531,6 +539,7 @@ SDL_AppResult SDL_AppIterate(void *appstate){
 			camMoveMode = 1;
 		}
 	}else camMoveMode = 0;
+mainCameraSkip:
 
 	if(keyList[KEYBIND_SWAPRENDER].pressed){
 		char* testString = malloc(32); 

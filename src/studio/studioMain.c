@@ -43,12 +43,13 @@ TextureRef *toolButtonTex = NULL;
 TextureRef *bannerButtonTex = NULL;
 
 Uint32 toolMode = STUDIOTOOL_MOVE;
-
 DataObj *focusObject = NULL;
+
 extern SDL_MouseButtonFlags mouseState;
 extern SDL_FPoint mousePos;
 extern ButtonMap mouseButtons[3];
 extern ButtonMap keyList[KEYBIND_MAX];
+extern float mouseScroll;
 
 extern Mesh *spherePrim;
 extern Mesh *planePrim;
@@ -164,7 +165,7 @@ void studioCameraUpdate(Camera* camera){
 		(keyList[KEYBIND_D].down - keyList[KEYBIND_A].down), 
 		(keyList[KEYBIND_SPACE].down - keyList[KEYBIND_SHIFT].down), 
 		(keyList[KEYBIND_S].down - keyList[KEYBIND_W].down), 
-		0
+		1
 	};
 	
 	if(moveVec.x == 0 && moveVec.y == 0 && moveVec.z == 0){
@@ -253,9 +254,53 @@ void gamePanelInit(StudioPanel* panel){
 	panel->handler = handler;
 }
 extern SDL_Rect viewArea; 
+
+extern Uint8 camMoveMode;
+extern float mouseSense;
+extern SDL_FPoint storedMousePos;
+extern Uint8 camResetTimer;
 void gamePanelUpdate(StudioPanel* panel, SDL_Rect area){
 	if(!panel->mouseOver) return;
 	viewArea = area;
+
+	GamePanelHandler* handler = panel->handler;
+	if(!handler) return;
+	if(!handler->camera) return;
+
+	if(!client.pause) goto gamePanelCameraSkip;
+
+	if(mouseButtons[2].down){
+		if(camMoveMode == 1){
+			float moveScale = mouseSense;// / (((float)windowScale.x + windowScale.y) / 1280);
+			handler->camera->rot.x += -(floor(mousePos.y) - floor(storedMousePos.y)) * moveScale * deltaTime;
+			handler->camera->rot.y += -(floor(mousePos.x) - floor(storedMousePos.x)) * moveScale * deltaTime;  
+			camResetTimer++;
+			if(camResetTimer >= 4){
+				SDL_WarpMouseInWindow(window, storedMousePos.x, storedMousePos.y); 
+				camResetTimer = 0;
+			}
+		}else{
+			storedMousePos = mousePos;
+			camMoveMode = 1;
+		}
+	}else camMoveMode = 0;
+
+	if(mouseScroll != 0){
+		Vector4 moveVec = {
+			0, 
+			0, 
+			8 * (1 - 2 * (mouseScroll > 0)), 
+			1
+		};
+
+		float* camRotMatrix = rotateMatrix(defaultMatrix, handler->camera->rot, ROT_XYZ);
+		moveVec = matrixMult(moveVec, camRotMatrix);
+	
+		handler->camera->pos = vec3Add(handler->camera->pos, (Vector3){moveVec.x, moveVec.y, moveVec.z});
+		free(camRotMatrix);
+	}
+
+gamePanelCameraSkip:
 
 	if(focusObject) updateStudioGimbles();
 }
@@ -272,7 +317,7 @@ void gamePanelDraw(StudioPanel* panel, SDL_Rect area){
 		targetCamera = focusObject->objOther;
 	}
 
-	freeFrameBuffer(handler->buffer);
+	if(handler->buffer)freeFrameBuffer(handler->buffer);
 	handler->buffer = newFrameBuffer(area.w, area.h);
 
 	renderGame(handler->buffer, targetCamera, true);
