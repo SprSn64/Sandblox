@@ -80,3 +80,14 @@ Uint32 getUnicode(char* string, Uint32* charIndex){
 		return currByte;
 	}
 } 
+
+Uint32 unicodeLength(char* string){
+	Uint32 charIndex = 0;
+	Uint32 charCount = 0;
+	while(string[charIndex] != '\0'){
+		getUnicode(string, &charIndex);
+		charCount++;
+	}
+
+	return charCount;
+}

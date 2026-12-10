@@ -463,7 +463,7 @@ void renderGame(FrameBuffer* target, Camera* cam, bool renderGui){
 		SDL_FPoint cursorDrawPos = camMoveMode == 1 ? storedMousePos : mousePos;
 		if(camMoveMode == 2) cursorDrawPos = (SDL_FPoint){renderRes.x >> 1, renderRes.y >> 1};
 		float* cursorMatrix = genMatrix(
-			screenToGL((Vector3){floor(cursorDrawPos.x), floor(cursorDrawPos.y), 0}), 
+			(Vector3){(floor(cursorDrawPos.x) / (renderRes.x / 2) - 1) * viewAspect, -floor(cursorDrawPos.y) / (renderRes.y / 2) + 1, 0}, 
 			(Vector3){(32.f / renderRes.x) * viewAspect * 2, 1, (32.f / renderRes.y) * 2}, 
 			(Vector3){HALFPI, 0, 0});
 		drawMeshOpenGL(planePrim, cursorMatrix, (SDL_FColor){1, 1, 1, 1}, cursorTex);

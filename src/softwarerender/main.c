@@ -7,6 +7,7 @@
 #include <math.h>
 #include "../math.h"
 #include "../renderer.h"
+#include "../utils.h"
 
 Uint32 colourToInt(SDL_FColor colour){
 	return (int)(colour.r * 255) + ((int)(colour.g * 255) << 8) + ((int)(colour.b * 255) << 16) + ((int)(colour.a * 255) << 24); 
@@ -62,13 +63,27 @@ void drawTexture(Texture* target, Texture* tex, SDL_Rect* source, SDL_Rect* dest
 
 void drawRasterText(Texture* target, Font *textFont, char* text, short posX, short posY, float scale, Uint32 colour){
 	if(!target || !textFont) return;
-	for(size_t i=0; i<strlen(text); i++){
+	/*for(size_t i=0; i<strlen(text); i++){
 		char charVal = text[i] - textFont->startChar;
 		int xOff = (charVal % textFont->columns) * textFont->glyphSize.x;
 		int yOff = charVal / textFont->columns * textFont->glyphSize.y;
 		SDL_Rect sprRect = {xOff, yOff, textFont->glyphSize.x, textFont->glyphSize.y};
 		SDL_Rect sprPos = {posX + textFont->kerning.x * i * scale, posY + textFont->kerning.y * i * scale, textFont->renderSize.x * scale, textFont->renderSize.y * scale};
 		drawTexture(target, textFont->rastTex, &sprRect, &sprPos, colour);
+	}*/
+
+	Uint32 charIndex = 0;
+	Uint32 charCount = 0;
+	while(text[charIndex] != '\0'){
+		char charVal = getUnicode(text, &charIndex) - textFont->startChar;
+
+		int xOff = (charVal % textFont->columns) * textFont->glyphSize.x;
+		int yOff = charVal / textFont->columns * textFont->glyphSize.y;
+		SDL_Rect sprRect = {xOff, yOff, textFont->glyphSize.x, textFont->glyphSize.y};
+		SDL_Rect sprPos = {posX + textFont->kerning.x * charCount * scale, posY + textFont->kerning.y * charCount * scale, textFont->renderSize.x * scale, textFont->renderSize.y * scale};
+		drawTexture(target, textFont->rastTex, &sprRect, &sprPos, colour);
+
+		charCount++;
 	}
 }
 

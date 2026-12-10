@@ -236,7 +236,7 @@ float bufferGLText(TextureRef* target, Font* font, char* text, float size){
 	Texture* tex = target->texture;
 	if(tex)
 		freeRasterTexture(tex);
-	SDL_Point scale = {font->renderSize.x + max(font->kerning.x * size * strlen(text), font->renderSize.x * size), font->renderSize.y * size};
+	SDL_Point scale = {font->renderSize.x + max(font->kerning.x * size * unicodeLength(text), font->renderSize.x * size), font->renderSize.y * size};
 	Texture* newTex = newRasterTexture(scale.x, scale.y);
 	target->texture = newTex;
 

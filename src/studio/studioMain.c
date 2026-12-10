@@ -325,7 +325,7 @@ void gamePanelDraw(StudioPanel* panel, SDL_Rect area){
 	
 	float* gameMatrix = genMatrix(
 		(Vector3){((float)(area.x + (area.w >> 1)) / (windowScale.x >> 1) - 1) * aspectRatio, -(float)(area.y + (area.h >> 1)) / (windowScale.y >> 1) + 1, 0}, 
-		(Vector3){(float)(area.w >> 1) / (windowScale.x >> 1) * aspectRatio, (float)(area.h >> 1) / (windowScale.y >> 1), 0}, 
+		(Vector3){((float)area.w / 2) / (windowScale.x >> 1) * aspectRatio, ((float)area.h / 2) / (windowScale.y >> 1), 0}, 
 		(Vector3){0, 0, 0}
 	);
 	drawMeshOpenGL(frameBuffMesh, gameMatrix, (SDL_FColor){1, 1, 1, 1}, handler->buffer->texture);
