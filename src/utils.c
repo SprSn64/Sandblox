@@ -60,3 +60,23 @@ char* formatDirectory(char* dir){
 
     return output;
 }
+
+Uint32 getUnicode(char* string, Uint32* charIndex){
+	Uint8 currByte = string[*charIndex];
+
+	if(currByte & 0b10000000){
+		Uint8 charLength = 0;
+		while(currByte & (1 << (7 - charLength)))
+			charLength++;
+		
+		Uint32 fullChar = (Uint8)string[*charIndex] << ((charLength - 1) << 3);
+		for(int i=1; i<charLength; i++)
+			fullChar = fullChar | ((Uint8)string[*charIndex + i] << ((charLength - i - 1) << 3));
+		
+		*charIndex += charLength;
+		return fullChar;
+	}else{
+		*charIndex += 1;
+		return currByte;
+	}
+} 

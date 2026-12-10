@@ -218,7 +218,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]){
 	glGenerateMipmap(GL_TEXTURE_2D);
 	glBindTexture(GL_TEXTURE_2D, 0);
 
-	rastFontTex = loadRasterTexture("assets/textures/font.png");
+	rastFontTex = loadRasterTexture("assets/textures/font/page0.png");
 	defaultFont = (Font){fontTex, rastFontTex, 32, (SDL_Point){64, 64}, (SDL_Point){8, 8}, (SDL_FPoint){6, 0}, 16};
 
 	playerMesh = loadMeshFromObj("assets/models/player.obj", true); 
