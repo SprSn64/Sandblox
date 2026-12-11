@@ -78,7 +78,7 @@ void drawRasterText(Texture* target, Font *textFont, char* text, short posX, sho
 		char charVal = getUnicode(text, &charIndex) - textFont->startChar;
 
 		int xOff = (charVal % textFont->columns) * textFont->glyphSize.x;
-		int yOff = charVal / textFont->columns * textFont->glyphSize.y;
+		int yOff = floor((float)charVal / textFont->columns) * textFont->glyphSize.y;
 		SDL_Rect sprRect = {xOff, yOff, textFont->glyphSize.x, textFont->glyphSize.y};
 		SDL_Rect sprPos = {posX + textFont->kerning.x * charCount * scale, posY + textFont->kerning.y * charCount * scale, textFont->renderSize.x * scale, textFont->renderSize.y * scale};
 		drawTexture(target, textFont->rastTex, &sprRect, &sprPos, colour);

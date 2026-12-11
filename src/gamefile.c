@@ -606,7 +606,7 @@ DataObj* loadPlayerAvatar(){
 
 	cJSON* name = cJSON_GetObjectItem(json, "name");
 	if(name && cJSON_IsString(name))
-		newPlayer->name = strndup(name->valuestring, 20);
+		newPlayer->name = strndup(name->valuestring, 64);
 
 	cJSON* femBody = cJSON_GetObjectItem(json, "femBody");
       plrData->femBody = femBody && cJSON_IsBool(femBody) && cJSON_IsTrue(femBody);

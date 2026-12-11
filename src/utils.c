@@ -61,17 +61,20 @@ char* formatDirectory(char* dir){
     return output;
 }
 
-Uint32 getUnicode(char* string, Uint32* charIndex){
-	Uint8 currByte = string[*charIndex];
+uint32_t getUnicode(char* string, uint32_t* charIndex){
+	uint8_t currByte = string[*charIndex];
 
 	if(currByte & 0b10000000){
-		Uint8 charLength = 0;
-		while(currByte & (1 << (7 - charLength)))
+		uint8_t charLength = 0;
+		while(currByte & (1 << (7 - charLength))){
 			charLength++;
+		}
 		
-		Uint32 fullChar = (Uint8)string[*charIndex] << ((charLength - 1) << 3);
-		for(int i=1; i<charLength; i++)
-			fullChar = fullChar | ((Uint8)string[*charIndex + i] << ((charLength - i - 1) << 3));
+		uint8_t headMask = ((1 << (7 - charLength)) - 1);
+		uint32_t fullChar = (string[*charIndex] & headMask) << ((8 * charLength - 8) - (1 << (charLength - 1)));
+		for(int i=1; i<charLength; i++){
+			fullChar = fullChar | ((string[*charIndex + i] & 0b00111111) << ((charLength - i - 1) * 6));
+		}
 		
 		*charIndex += charLength;
 		return fullChar;
@@ -80,10 +83,9 @@ Uint32 getUnicode(char* string, Uint32* charIndex){
 		return currByte;
 	}
 } 
-
-Uint32 unicodeLength(char* string){
-	Uint32 charIndex = 0;
-	Uint32 charCount = 0;
+uint32_t unicodeLength(char* string){
+	uint32_t charIndex = 0;
+	uint32_t charCount = 0;
 	while(string[charIndex] != '\0'){
 		getUnicode(string, &charIndex);
 		charCount++;

@@ -243,13 +243,27 @@ void drawText(SDL_Renderer *renderLoc, Font *textFont, char* text, short posX, s
 		printf("cant draw text '%s'\n", text);
 		return;
 	}
-	for(size_t i=0; i<=strlen(text); i++){
+	/*for(size_t i=0; i<=strlen(text); i++){
 		char charVal = text[i] - textFont->startChar;
 		int xOff = (charVal % textFont->columns) * textFont->glyphSize.x;
 		int yOff = floor((float)charVal / textFont->columns) * textFont->glyphSize.y;
 		SDL_FRect sprRect = {xOff, yOff, textFont->glyphSize.x, textFont->glyphSize.y};
 		SDL_FRect sprPos = {posX + textFont->kerning.x * i * scale, posY + textFont->kerning.y * i * scale, textFont->renderSize.x * scale, textFont->renderSize.y * scale};
 		SDL_RenderTexture(renderLoc, textFont->image, &sprRect, &sprPos);
+	}*/
+
+	Uint32 charIndex = 0;
+	Uint32 charCount = 0;
+	while(text[charIndex] != '\0'){
+		char charVal = getUnicode(text, &charIndex) - textFont->startChar;
+
+		int xOff = (charVal % textFont->columns) * textFont->glyphSize.x;
+		int yOff = floor((float)charVal / textFont->columns) * textFont->glyphSize.y;
+		SDL_FRect sprRect = {xOff, yOff, textFont->glyphSize.x, textFont->glyphSize.y};
+		SDL_FRect sprPos = {posX + textFont->kerning.x * charCount * scale, posY + textFont->kerning.y * charCount * scale, textFont->renderSize.x * scale, textFont->renderSize.y * scale};
+		SDL_RenderTexture(renderLoc, textFont->image, &sprRect, &sprPos);
+
+		charCount++;
 	}
 }
 

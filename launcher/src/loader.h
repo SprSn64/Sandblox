@@ -10,4 +10,7 @@ typedef enum languageItems{
 bool loadMapDir(char* path);
 bool loadLanguage(Uint32 lang);
 
+uint32_t getUnicode(char* string, uint32_t* charIndex);
+uint32_t unicodeLength(char* string);
+
 #endif

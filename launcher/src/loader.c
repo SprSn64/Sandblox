@@ -137,3 +137,36 @@ bool loadLanguage(Uint32 lang){
 	fclose(file);
 	return 0;
 }
+
+Uint32 getUnicode(char* string, Uint32* charIndex){
+	uint8_t currByte = string[*charIndex];
+
+	if(currByte & 0b10000000){
+		uint8_t charLength = 0;
+		while(currByte & (1 << (7 - charLength))){
+			charLength++;
+		}
+		
+		uint8_t headMask = ((1 << (7 - charLength)) - 1);
+		uint32_t fullChar = (string[*charIndex] & headMask) << ((8 * charLength - 8) - (1 << (charLength - 1)));
+		for(int i=1; i<charLength; i++){
+			fullChar = fullChar | ((string[*charIndex + i] & 0b00111111) << ((charLength - i - 1) * 6));
+		}
+		
+		*charIndex += charLength;
+		return fullChar;
+	}else{
+		*charIndex += 1;
+		return currByte;
+	}
+} 
+uint32_t unicodeLength(char* string){
+	uint32_t charIndex = 0;
+	uint32_t charCount = 0;
+	while(string[charIndex] != '\0'){
+		getUnicode(string, &charIndex);
+		charCount++;
+	}
+
+	return charCount;
+}
