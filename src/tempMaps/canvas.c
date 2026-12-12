@@ -107,6 +107,7 @@ Mesh* CANVAS_generateLineMesh(CANVAS_Line* line){
 
 bool canvasInit = false;
 DataObj* meshObj = NULL;
+MeshData* meshHandler = NULL;
 void CANVAS_mainLoop(DataObj* object){
 	(void)object;
 
@@ -125,6 +126,7 @@ void CANVAS_mainLoop(DataObj* object){
 
 	DataObj* blockObj = newObject(&blockClass);
 	meshObj = newObject(&meshClass);
+	meshHandler = meshObj->objOther;
 
 	blockObj->pos = (Vector3){0, 0, 0};
 	blockObj->scale = (Vector3){1, 1, 1};
@@ -138,7 +140,9 @@ void CANVAS_mainLoop(DataObj* object){
 	meshObj->rot = (Vector3){0, 0, 0};
 
 	testLineMesh = CANVAS_generateLineMesh(&testLine);
-	meshObj->objMesh = testLineMesh;
+
+	meshHandler->mesh = testLineMesh;
+
 
 	parentObject(meshObj, blockObj);
 	parentObject(blockObj, game.headObj);
@@ -164,5 +168,5 @@ canvasInitSkip:
 
 	freeMesh(testLineMesh);
 	testLineMesh = CANVAS_generateLineMesh(&testLine);
-	meshObj->objMesh = testLineMesh;
+	meshHandler->mesh = testLineMesh;
 }

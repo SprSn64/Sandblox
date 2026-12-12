@@ -19,6 +19,25 @@ typedef struct PlayerData{
 } PlayerData;
 extern DataType playerClass;
 
+typedef enum AccessoryType{
+	ACCESSORY_HAT,
+	ACCESSORY_HAIR,
+	ACCESSORY_SHIRT,
+	ACCESSORY_DRESS,
+	ACCESSORY_PANTS,
+	ACCESSORY_SHOES,
+	ACCESSORY_BACK,
+	ACCESSORY_OTHER
+} AccessoryType;
+
+typedef struct AccessoryData{
+	Mesh* mesh;
+	TextureRef* diffuse;
+
+	AccessoryType type;
+} AccessoryData;
+extern DataType accessoryClass;
+
 typedef struct MeshData{
 	Mesh* mesh;
 	TextureRef* diffuse;
@@ -35,7 +54,6 @@ extern DataType imageClass;
 typedef struct ParticleEmitter ParticleEmitter;
 typedef struct Particle{
 	ParticleEmitter* parent;
-	TextureRef* texture;
 	CharColour colour;
 	Vector3 pos; Vector3 vel;
 	float size;
@@ -47,6 +65,7 @@ typedef struct Particle{
 } Particle;
 typedef struct ParticleEmitter{
 	Particle* headParticle;
+	TextureRef* texture;
 	Vector3 initVel; Vector3 accel;
 	float velRand; float life;
 
@@ -73,7 +92,6 @@ extern DataType blockClass;
 extern DataType groupClass;
 //extern DataType lightClass;
 extern DataType scriptClass;
-extern DataType accessoryClass;
 extern DataType armatureClass;
 
 void objSpinFunc(DataObj* object);

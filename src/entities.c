@@ -85,6 +85,7 @@ void playerInit(DataObj* object){
 	collision->active = true;
 
 	PlayerData* plrData = calloc(1, sizeof(PlayerData));
+	plrData->vel = (Vector3){0, 0, 0};
 	plrData->femBody = false;
 	plrData->moveSpeed = 1.2; plrData->jumpStrength = 20; 
 	plrData->coyote = 10; plrData->coyoteMax = 0.15;
@@ -94,7 +95,6 @@ void playerUpdate(DataObj* object){
 	if(!game.currPlayer || object != game.currPlayer) return;
 	
 	PlayerData *plrData = object->objOther;
-	Vector3* playerVel = &plrData->vel;
 	//Vector3 gravity = {-object->pos.x, object->pos.y, -object->pos.z};
 	
 	SDL_FPoint playerMove = {0, 0};
@@ -119,32 +119,32 @@ void playerUpdate(DataObj* object){
 
 	Vector3 collNorm = normalize3(collOut);
 	if(between(fabs(dotProd3(collNorm, (Vector3){0, 1, 0})), 0.5, 1)){
-		playerVel->y = 0;
+		plrData->vel.y = 0;
 		if(between(dotProd3(collNorm, (Vector3){0, 1, 0}), 0.5, 1))
 			plrData->coyote = 0;
 	}
 	if(between(fabs(dotProd3(collNorm, (Vector3){1, 0, 0})), 0.5, 1)){
-		playerVel->x = 0;
+		plrData->vel.x = 0;
 	}
 	if(between(fabs(dotProd3(collNorm, (Vector3){0, 0, 1})), 0.5, 1)){
-		playerVel->z = 0;
+		plrData->vel.z = 0;
 	}
 
 collisionSkip:
 
 	if(plrData->coyote < plrData->coyoteMax && keyList[KEYBIND_SPACE].pressed)
-		playerVel->y = plrData->jumpStrength;
+		plrData->vel.y = plrData->jumpStrength;
 
 	float friction = 6 + .3 * (plrData->coyote >= plrData->coyoteMax);
 	float fricMult = max(1.f - friction * deltaTime, 0);
 
-	playerVel->y += (-60 + 30 * (keyList[KEYBIND_SPACE].down && playerVel->y > 0)) * deltaTime;
+	plrData->vel.y += (-60 + 30 * (keyList[KEYBIND_SPACE].down && plrData->vel.y > 0)) * deltaTime;
 	
-	playerVel->x = (playerVel->x + playerMove.x * plrData->moveSpeed) * fricMult;
-	playerVel->z = (playerVel->z + playerMove.y * plrData->moveSpeed) * fricMult;
+	plrData->vel.x = (plrData->vel.x + playerMove.x * plrData->moveSpeed) * fricMult;
+	plrData->vel.z = (plrData->vel.z + playerMove.y * plrData->moveSpeed) * fricMult;
 	
-	if(fabs(playerVel->x) + fabs(playerVel->y) + fabs(playerVel->z) > 0.008)
-		object->pos = (Vector3){object->pos.x + playerVel->x * deltaTime, object->pos.y + playerVel->y * deltaTime, object->pos.z + playerVel->z * deltaTime};
+	if(fabs(plrData->vel.x) + fabs(plrData->vel.y) + fabs(plrData->vel.z) > 0.008)
+		object->pos = (Vector3){object->pos.x + plrData->vel.x * deltaTime, object->pos.y + plrData->vel.y * deltaTime, object->pos.z + plrData->vel.z * deltaTime};
 
 	/*CollisionHull* hullSave = object->objColl;
 	object->objColl = NULL;
@@ -168,7 +168,7 @@ collisionSkip:
 
 	if(object->pos.y < -128){
 		/*object->pos = (Vector3){0, 5, 0};
-		*playerVel = (Vector3){0, 0, 0};*/
+		plrData->vel = (Vector3){0, 0, 0};*/
 		killPlayer();
 	}
 	if (object == game.currPlayer) {
@@ -190,8 +190,9 @@ void playerDraw(DataObj* object){
 	while(hatItem){
 		if(hatItem->classData->id == accessoryClass.id){
 			SDL_FColor hatCol = ConvertSDLColour(hatItem->colour); hatCol.a *= plrColour.a;
-			TextureRef *itemTex = hatItem->props[OBJVAL_TEXTURE];
-			drawMeshOpenGL(hatItem->props[OBJVAL_MESH], object->transform, hatCol, itemTex);
+
+			AccessoryData* hatHandler = hatItem->objOther;
+			drawMeshOpenGL(hatHandler->mesh, object->transform, hatCol, hatHandler->diffuse);
 		}
 		hatItem = hatItem->next;
 	}
@@ -222,8 +223,24 @@ void playerDestroy(DataObj* object){
 	free(object->objVel); free(object->objColl);
 	if(object->objOther)free(object->objOther);
 }
-DataType playerClass = {"Player\0", 2, 0, playerInit, playerUpdate, playerDraw, playerDestroy, NULL, NULL};
+void playerLoad(DataObj* object, void* json){
+	if(!json) return;
+	cJSON* obj = (cJSON*)json;
 
+	PlayerData *plrData = object->objOther;
+
+	cJSON* femBody = cJSON_GetObjectItem(obj, "femBody");
+	plrData->femBody = femBody && cJSON_IsBool(femBody) && cJSON_IsTrue(femBody);
+}
+DataType playerClass = {"Player\0", 2, 0, playerInit, playerUpdate, playerDraw, playerDestroy, NULL, playerLoad};
+
+void accessoryInit(DataObj* object){
+	AccessoryData* handler = malloc(sizeof(AccessoryData));
+	handler->mesh = NULL;
+	handler->diffuse = NULL;
+
+	object->objOther = handler;
+}
 void accessoryUpdate(DataObj* object){
 	if(object->parent->classData == &playerClass){
 		object->pos = object->parent->pos;
@@ -238,10 +255,47 @@ void accessoryDraw(DataObj* object){
 	if(object->parent->classData == &playerClass)
 		return;
 
-	TextureRef *itemTex = object->props[OBJVAL_TEXTURE];
-	drawMeshOpenGL(object->props[OBJVAL_MESH], object->transform, ConvertSDLColour(object->colour), itemTex);
+	AccessoryData* handler = object->objOther;
+	drawMeshOpenGL(handler->mesh, object->transform, ConvertSDLColour(object->colour), handler->diffuse);
 }
-DataType accessoryClass = {"Accessory\0", 10, 0, NULL, accessoryUpdate, accessoryDraw, NULL, NULL, NULL};
+void accessoryDestroy(DataObj* object){
+	if(object->objOther) free(object->objOther);
+}
+void accessoryLoad(DataObj* object, void* json){
+	if(!json) return;
+	cJSON* obj = (cJSON*)json;
+
+	AccessoryData* handler = object->objOther;
+
+	cJSON* meshFile = cJSON_GetObjectItem(obj, "mesh");
+	cJSON* meshType = cJSON_GetObjectItem(obj, "meshType");
+	cJSON* meshParams = cJSON_GetObjectItem(obj, "meshParams");
+
+	Mesh* mesh = NULL;
+	if(meshFile && cJSON_IsString(meshFile)) {
+		if(meshFile->valuestring[0] == '.' && meshFile->valuestring[1] == '/'){
+			char* meshString = joinDirectories(currPath, meshFile->valuestring);
+			mesh = loadMeshFromObj(meshString, false);
+			free(meshString);
+			sprintf(mesh->filePath, "%s", meshFile->valuestring);
+		}else
+			mesh = loadMeshFromObj(meshFile->valuestring, false);
+		if(!mesh){
+			char* warningLog = malloc(512);
+			sprintf(warningLog, "Failed to load mesh from %s\n", meshFile->valuestring);
+			logToConsole(warningLog, CONSOLELOG_WARNING);
+		}
+	} else if(meshType && meshParams && cJSON_IsString(meshType)) {
+		mesh = createMeshByType(meshType->valuestring, meshParams);
+		if(!mesh)
+		printf("Failed to generate procedural mesh: %s\n", meshType->valuestring);
+	}
+	if(mesh)
+		handler->mesh = mesh;
+    
+	loadTextureJSON(obj, &handler->diffuse);
+}
+DataType accessoryClass = {"Accessory\0", 10, 0, accessoryInit, accessoryUpdate, accessoryDraw, accessoryDestroy, NULL, accessoryLoad};
 
 void meshInit(DataObj* object){
 	MeshData* meshData = malloc(sizeof(MeshData));
@@ -262,7 +316,6 @@ void meshLoad(DataObj* object, void* json){
 
 	MeshData* meshData = object->objOther;
 
-	cJSON* texture = cJSON_GetObjectItem(obj, "texture");
 	cJSON* meshFile = cJSON_GetObjectItem(obj, "mesh");
 	cJSON* meshType = cJSON_GetObjectItem(obj, "meshType");
 	cJSON* meshParams = cJSON_GetObjectItem(obj, "meshParams");
@@ -290,24 +343,7 @@ void meshLoad(DataObj* object, void* json){
 	if(mesh)
 		meshData->mesh = mesh;
     
-	TextureRef* tex = NULL;
-	if(texture && cJSON_IsString(texture)) {
-		if(texture->valuestring[0] == '.' && texture->valuestring[1] == '/'){
-			char* texString = joinDirectories(currPath, texture->valuestring);
-			tex = loadTexture(texString, false);
-			free(texString);
-		}else 
-			tex = loadTexture(texture->valuestring, false);
-	  
-		if(!tex){
-			char* warningLog = malloc(512);
-			sprintf(warningLog, "Failed to load texture from %s\n", texture->valuestring);
-			logToConsole(warningLog, CONSOLELOG_WARNING);
-		}
-	}
-	if(tex) {
-		meshData->diffuse = tex;
-	}
+	loadTextureJSON(obj, &meshData->diffuse);
 }
 DataType meshClass = (DataType){"Mesh\0", 4, 0, meshInit, NULL, NULL, meshDestroy, NULL, meshLoad};
 
@@ -412,29 +448,10 @@ void imageLoad(DataObj* object, void* json){
 
 	ImageData* handler = object->objOther;
 
-	cJSON* texture = cJSON_GetObjectItem(obj, "texture");
 	cJSON* billboard = cJSON_GetObjectItem(obj, "billboard");
 
 	handler->billboard = billboard && cJSON_IsBool(billboard) && cJSON_IsTrue(billboard);
-
-	TextureRef* tex = NULL;
-	if(texture && cJSON_IsString(texture)) {
-		if(texture->valuestring[0] == '.' && texture->valuestring[1] == '/'){
-			char* texString = joinDirectories(currPath, texture->valuestring);
-			tex = loadTexture(texString, false);
-			free(texString);
-		}else 
-			tex = loadTexture(texture->valuestring, false);
-	  
-		if(!tex){
-			char* warningLog = malloc(512);
-			sprintf(warningLog, "Failed to load texture from %s\n", texture->valuestring);
-			logToConsole(warningLog, CONSOLELOG_WARNING);
-		}
-	}
-	if(tex) {
-		handler->texture = tex;
-	}
+	loadTextureJSON(obj, &handler->texture);
 }
 DataType imageClass = {"Image\0", 8, 0, imageInit, NULL, imageDraw, imageDestroy, NULL, imageLoad};
 
@@ -518,7 +535,7 @@ void particleInit(DataObj* object){
 	object->objOther = emitter;
 }
 void particleUpdate(DataObj* object){
-	ParticleEmitter* emitter = (ParticleEmitter*)object->objOther;
+	ParticleEmitter* emitter = object->objOther;
 	if(!emitter) return;
 
 	emitter->timer -= deltaTime;
@@ -549,7 +566,7 @@ void particleUpdate(DataObj* object){
 	}
 }
 void particleDraw(DataObj* object){
-	ParticleEmitter* emitter = (ParticleEmitter*)object->objOther;
+	ParticleEmitter* emitter = object->objOther;
 	if(!emitter) return;
 
 	glUniform4fv(glLocs[GLVAL_LIGHTCOLOUR], 1, (float*)&flatLight);
@@ -564,7 +581,7 @@ void particleDraw(DataObj* object){
 			0,
 		}, ROT_XYZ);
 		float* partTranslate = translateMatrix(partRot, currParticle->pos);
-		drawMeshOpenGL(planePrim, partTranslate, ConvertSDLColour(currParticle->colour), object->objTex);
+		drawMeshOpenGL(planePrim, partTranslate, ConvertSDLColour(currParticle->colour), emitter->texture);
 		free(centerTrans); free(partRot); free(partTranslate);
 
 		currParticle = currParticle->next;
@@ -586,7 +603,43 @@ void particleDestroy(DataObj* object){
 
 	free(emitter);
 }
-DataType particleClass = {"Particles\0", 12, 0, particleInit, particleUpdate, particleDraw, particleDestroy, NULL, NULL};
+void particleLoad(DataObj* object, void* json){
+	if(!json) return;
+	cJSON* obj = (cJSON*)json;
+
+	ParticleEmitter* handler = object->objOther;
+
+	loadTextureJSON(obj, &handler->texture);
+
+	cJSON* emitterVel = cJSON_GetObjectItem(obj, "emitterVel");
+	if(emitterVel && cJSON_IsArray(emitterVel) && cJSON_GetArraySize(emitterVel) >= 3){
+		handler->initVel = (Vector3){
+			cJSON_GetArrayItem(emitterVel, 0)->valuedouble,
+			cJSON_GetArrayItem(emitterVel, 1)->valuedouble,
+			cJSON_GetArrayItem(emitterVel, 2)->valuedouble,
+		};
+	}
+
+	cJSON* emitterAcc = cJSON_GetObjectItem(obj, "emitterAcc");
+	if(emitterAcc && cJSON_IsArray(emitterAcc) && cJSON_GetArraySize(emitterAcc) >= 3){
+		handler->accel = (Vector3){
+			cJSON_GetArrayItem(emitterAcc, 0)->valuedouble,
+			cJSON_GetArrayItem(emitterAcc, 1)->valuedouble,
+			cJSON_GetArrayItem(emitterAcc, 2)->valuedouble,
+		};
+	}
+
+	cJSON* emitterWait = cJSON_GetObjectItem(obj, "emitterWait");
+	if(emitterWait && cJSON_IsNumber(emitterWait)){
+		handler->waitTime = emitterVel->valuedouble;
+	}
+
+	cJSON* emitterLife = cJSON_GetObjectItem(obj, "emitterLife");
+	if(emitterLife && cJSON_IsNumber(emitterLife)){
+		handler->life = emitterLife->valuedouble;
+	}
+}
+DataType particleClass = {"Particles\0", 12, 0, particleInit, particleUpdate, particleDraw, particleDestroy, NULL, particleLoad};
 
 void objSpinFunc(DataObj* object){
 	object->parent->rot = vec3Add(object->parent->rot, (Vector3){0.02, 0.01, 0.005});

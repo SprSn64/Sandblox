@@ -26,7 +26,7 @@ extern GameWorld game;
 extern DataObj *focusObject;
 extern float timer;
 
-DataType workspaceClass = {"Workspace", 1, 0, NULL, NULL, NULL, NULL};
+DataType workspaceClass = {"Workspace", 1, 0, NULL, NULL, NULL, NULL, NULL, NULL};
 
 void logToConsole(char* string, Uint32 type);
 

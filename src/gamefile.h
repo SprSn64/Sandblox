@@ -11,4 +11,6 @@ DataObj* loadPlayerAvatar();
 
 Mesh* createMeshByType(const char* type, cJSON* params);
 
+void loadTextureJSON(cJSON* obj, TextureRef** target);
+
 #endif

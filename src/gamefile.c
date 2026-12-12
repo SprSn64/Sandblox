@@ -20,8 +20,10 @@ extern Vector3 lightNormal;
 extern SDL_FColor lightColour;
 extern SDL_FColor lightAmbient;
 
-DataObj* loadedPlayer = NULL;
+extern DataObj* focusObject;
+
 extern char* basePath;
+char currPath[1024];
 
 char* collTypes[6] = {"point", "sphere", "block", "cylinder", "function", "trigger"};
 
@@ -95,7 +97,30 @@ Mesh* createMeshByType(const char* type, cJSON* params) {
 	return newMesh;
 }
 
-char currPath[1024];
+void loadTextureJSON(cJSON* obj, TextureRef** target){
+	if(!target) return;
+
+	cJSON* texture = cJSON_GetObjectItem(obj, "texture");
+
+	TextureRef* tex = NULL;
+	if(texture && cJSON_IsString(texture)) {
+		if(texture->valuestring[0] == '.' && texture->valuestring[1] == '/'){
+			char* texString = joinDirectories(currPath, texture->valuestring);
+			tex = loadTexture(texString, false);
+			free(texString);
+		}else 
+			tex = loadTexture(texture->valuestring, false);
+	  
+		if(!tex){
+			char* warningLog = malloc(512);
+			sprintf(warningLog, "Failed to load texture from %s\n", texture->valuestring);
+			logToConsole(warningLog, CONSOLELOG_WARNING);
+		}
+	}
+	if(tex)
+		*target = tex;
+}
+
 DataObj* createObjectFromJSON(cJSON* obj, DataObj* parent) {
     if(!obj) return NULL;
     
@@ -106,13 +131,8 @@ DataObj* createObjectFromJSON(cJSON* obj, DataObj* parent) {
     cJSON* rot = cJSON_GetObjectItem(obj, "rot");
     cJSON* colour = cJSON_GetObjectItem(obj, "colour");
     cJSON* children = cJSON_GetObjectItem(obj, "children");
-    cJSON* texture = cJSON_GetObjectItem(obj, "texture");
-    cJSON* meshFile = cJSON_GetObjectItem(obj, "mesh");
-    cJSON* meshType = cJSON_GetObjectItem(obj, "meshType");
-    cJSON* meshParams = cJSON_GetObjectItem(obj, "meshParams");
     cJSON* collision = cJSON_GetObjectItem(obj, "collision");
     cJSON* scriptFile = cJSON_GetObjectItem(obj, "script");
-    cJSON* isPlayer = cJSON_GetObjectItem(obj, "isPlayer");
     
     if(!className || !cJSON_IsString(className)) return NULL;
     
@@ -124,9 +144,6 @@ DataObj* createObjectFromJSON(cJSON* obj, DataObj* parent) {
     DataObj* newObj = newObject(objClass);
     if(!newObj) return NULL;
     parentObject(newObj, newParent);
-    
-    if(isPlayer && cJSON_IsBool(isPlayer) && cJSON_IsTrue(isPlayer) && !loadedPlayer)
-	    loadedPlayer = newObj;
     
 	if(name && cJSON_IsString(name))
         newObj->name = strdup(name->valuestring);
@@ -164,82 +181,6 @@ DataObj* createObjectFromJSON(cJSON* obj, DataObj* parent) {
 			0, COLOURMODE_RGB
 		};
 	}
-
-	if(objClass->id != particleClass.id) goto particleSkip;
-	ParticleEmitter* emitter = (ParticleEmitter*)newObj->objOther;
-	if(!emitter) goto particleSkip;
-
-	cJSON* emitterVel = cJSON_GetObjectItem(obj, "emitterVel");
-	if(emitterVel && cJSON_IsArray(emitterVel) && cJSON_GetArraySize(emitterVel) >= 3){
-		emitter->initVel = (Vector3){
-			cJSON_GetArrayItem(emitterVel, 0)->valuedouble,
-			cJSON_GetArrayItem(emitterVel, 1)->valuedouble,
-			cJSON_GetArrayItem(emitterVel, 2)->valuedouble,
-		};
-	}
-
-	cJSON* emitterAcc = cJSON_GetObjectItem(obj, "emitterAcc");
-	if(emitterAcc && cJSON_IsArray(emitterAcc) && cJSON_GetArraySize(emitterAcc) >= 3){
-		emitter->accel = (Vector3){
-			cJSON_GetArrayItem(emitterAcc, 0)->valuedouble,
-			cJSON_GetArrayItem(emitterAcc, 1)->valuedouble,
-			cJSON_GetArrayItem(emitterAcc, 2)->valuedouble,
-		};
-	}
-
-	cJSON* emitterWait = cJSON_GetObjectItem(obj, "emitterWait");
-	if(emitterWait && cJSON_IsNumber(emitterWait)){
-		emitter->waitTime = emitterVel->valuedouble;
-	}
-
-	cJSON* emitterLife = cJSON_GetObjectItem(obj, "emitterLife");
-	if(emitterLife && cJSON_IsNumber(emitterLife)){
-		emitter->life = emitterLife->valuedouble;
-	}
-
-particleSkip:
-    
-    Mesh* mesh = NULL;
-    if(meshFile && cJSON_IsString(meshFile)) {
-        if(meshFile->valuestring[0] == '.' && meshFile->valuestring[1] == '/'){
-            char* meshString = joinDirectories(currPath, meshFile->valuestring);
-            mesh = loadMeshFromObj(meshString, false);
-            free(meshString);
-            sprintf(mesh->filePath, "%s", meshFile->valuestring);
-        }else
-            mesh = loadMeshFromObj(meshFile->valuestring, false);
-        if(!mesh){
-            char* warningLog = malloc(512);
-		sprintf(warningLog, "Failed to load mesh from %s\n", meshFile->valuestring);
-		logToConsole(warningLog, CONSOLELOG_WARNING);
-        }
-    } else if(meshType && meshParams && cJSON_IsString(meshType)) {
-        mesh = createMeshByType(meshType->valuestring, meshParams);
-        if(!mesh)
-            printf("Failed to generate procedural mesh: %s\n", meshType->valuestring);
-    }
-    
-    if(mesh)
-        newObj->props[OBJVAL_MESH] = mesh;
-    
-    TextureRef* tex = NULL;
-    if(texture && cJSON_IsString(texture)) {
-        if(texture->valuestring[0] == '.' && texture->valuestring[1] == '/'){
-            char* texString = joinDirectories(currPath, texture->valuestring);
-            tex = loadTexture(texString, false);
-            free(texString);
-        }else 
-            tex = loadTexture(texture->valuestring, false);
-	  
-        if(!tex){
-            char* warningLog = malloc(512);
-		sprintf(warningLog, "Failed to load texture from %s\n", texture->valuestring);
-		logToConsole(warningLog, CONSOLELOG_WARNING);
-        }
-    }
-    if(tex) {
-        	newObj->props[OBJVAL_TEXTURE] = tex;
-    }
     
     //CollisionHull *block->objColl
     if(collision && cJSON_IsObject(collision)) {
@@ -348,7 +289,6 @@ int loadGameFile(const char* filename) {
     }
     
     printf("Found %d objects in JSON\n", cJSON_GetArraySize(objects));
-    loadedPlayer = NULL;
     
     client.pause = true;
     cleanupTextures(true); cleanupMeshes(true); clearConsole();
@@ -361,12 +301,15 @@ int loadGameFile(const char* filename) {
        	playerEnabled = true;
     
     cJSON* lightDir = cJSON_GetObjectItem(json, "lightDir");
-    if(lightDir && cJSON_IsArray(lightDir) && cJSON_GetArraySize(lightDir) >= 3)
+    if(lightDir && cJSON_IsArray(lightDir) && cJSON_GetArraySize(lightDir) >= 3){
         lightNormal = rotToNorm3((Vector3){
             cJSON_GetArrayItem(lightDir, 0)->valuedouble * DEG2RAD,
             cJSON_GetArrayItem(lightDir, 1)->valuedouble * DEG2RAD,
             cJSON_GetArrayItem(lightDir, 2)->valuedouble * DEG2RAD
         });
+  	}else{
+  		lightNormal = (Vector3){0.25, 0.42, 0.33};
+  	}
 
     cJSON* lightCol = cJSON_GetObjectItem(json, "lightColour");
     if(lightCol && cJSON_IsArray(lightCol) && cJSON_GetArraySize(lightCol) >= 4){
@@ -440,17 +383,12 @@ int loadGameFile(const char* filename) {
     }
 
     client.gameWorld->playerRespawn = 10;
-    if(loadedPlayer){
-        client.gameWorld->currPlayer = loadedPlayer;
-        client.gameWorld->playerRespawn = 0;
-        printf("Set current player to: %s\n", loadedPlayer->name ? loadedPlayer->name : "unnamed");
-        loadedPlayer = NULL;
-    }else
-    	client.gameWorld->currPlayer = NULL;
+    client.gameWorld->currPlayer = NULL;
     
     cJSON_Delete(json);
     free(content);
     client.pause = client.studio;
+    focusObject = NULL;
     printf("Successfully loaded gamefile %s\n", filename);
     return 0;
 }
