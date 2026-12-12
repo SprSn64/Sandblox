@@ -26,6 +26,12 @@ typedef struct MeshData{
 } MeshData;
 extern DataType meshClass;
 
+typedef struct ImageData{
+	TextureRef* texture;
+	bool billboard;
+} ImageData;
+extern DataType imageClass;
+
 typedef struct ParticleEmitter ParticleEmitter;
 typedef struct Particle{
 	ParticleEmitter* parent;
@@ -74,7 +80,6 @@ void scriptUpdate(dataObj* object);*/
 extern DataType blockClass;
 extern DataType groupClass;
 //extern DataType lightClass;
-extern DataType imageClass;
 extern DataType scriptClass;
 extern DataType accessoryClass;
 extern DataType armatureClass;

@@ -376,13 +376,72 @@ void cameraDestroy(DataObj* object){
 }
 DataType cameraClass = {"Camera\0", 6, 0, cameraInit, cameraUpdate, cameraDraw, cameraDestroy, NULL, NULL};
 
+void imageInit(DataObj* object){
+	ImageData* handler = malloc(sizeof(ImageData));
+	handler->texture = NULL;
+	handler->billboard = false;
+
+	object->objOther = handler;
+}
 extern Mesh* planePrim;
 void imageDraw(DataObj* object){
-	TextureRef *itemTex = object->props[OBJVAL_TEXTURE];
-	if(!itemTex) return;
-	drawMeshOpenGL(planePrim, object->transform, ConvertSDLColour(object->colour), itemTex);
+	ImageData* handler = object->objOther;
+	if(!handler) return;
+
+	if(!handler->texture) return;
+
+	if(!handler->billboard){
+		drawMeshOpenGL(planePrim, object->transform, ConvertSDLColour(object->colour), handler->texture);
+		return;
+	}
+
+	float* centerTrans = translateMatrix(defaultMatrix, (Vector3){-0.5, 0, -0.5});
+	float* partScale = scaleMatrix(centerTrans, object->scale);
+	float* partRot = rotateMatrix(partScale, (Vector3){
+		client.gameWorld->currCamera->rot.x + HALFPI,
+		client.gameWorld->currCamera->rot.y,
+		0,
+	}, ROT_XYZ);
+	float* partTranslate = translateMatrix(partRot, object->pos);
+	drawMeshOpenGL(planePrim, partTranslate, ConvertSDLColour(object->colour), handler->texture);
+	free(centerTrans); free(partScale); free(partRot); free(partTranslate);
 }
-DataType imageClass = {"Image\0", 8, 0, NULL, NULL, imageDraw, NULL, NULL, NULL};
+void imageDestroy(DataObj* object){
+	ImageData* handler = object->objOther;
+	if(handler)
+		free(handler);
+}
+void imageLoad(DataObj* object, void* json){
+	if(!json) return;
+	cJSON* obj = (cJSON*)json;
+
+	ImageData* handler = object->objOther;
+
+	cJSON* texture = cJSON_GetObjectItem(obj, "texture");
+	cJSON* billboard = cJSON_GetObjectItem(obj, "billboard");
+
+	handler->billboard = billboard && cJSON_IsBool(billboard) && cJSON_IsTrue(billboard);
+
+	TextureRef* tex = NULL;
+	if(texture && cJSON_IsString(texture)) {
+		if(texture->valuestring[0] == '.' && texture->valuestring[1] == '/'){
+			char* texString = joinDirectories(currPath, texture->valuestring);
+			tex = loadTexture(texString, false);
+			free(texString);
+		}else 
+			tex = loadTexture(texture->valuestring, false);
+	  
+		if(!tex){
+			char* warningLog = malloc(512);
+			sprintf(warningLog, "Failed to load texture from %s\n", texture->valuestring);
+			logToConsole(warningLog, CONSOLELOG_WARNING);
+		}
+	}
+	if(tex) {
+		handler->texture = tex;
+	}
+}
+DataType imageClass = {"Image\0", 8, 0, imageInit, NULL, imageDraw, imageDestroy, NULL, imageLoad};
 
 extern Mesh* boneMesh;
 void armatureInit(DataObj* object){
