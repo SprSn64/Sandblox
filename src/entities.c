@@ -336,11 +336,6 @@ void blockDraw(DataObj* object){
 }
 DataType blockClass = {"Block\0", 3, 0, blockInit, NULL, blockDraw, NULL, NULL, NULL};
 
-void homerDraw(DataObj* object){
-	drawBillboard(homerTex, (SDL_FRect){0, 0, 300, 500}, object->pos, (SDL_FPoint){1.5, 2.5}, (SDL_FPoint){3, 5});
-}
-DataType fuckingBeerdrinkerClass = {"beer drinker\0", 666, 0, NULL, NULL, homerDraw, NULL, NULL, NULL};
-
 DataType groupClass = {"Group\0", 5, 0, NULL, NULL, NULL, NULL, NULL, NULL};
 
 extern float aspectRatio;
@@ -395,7 +390,7 @@ void imageDraw(DataObj* object){
 		return;
 	}
 
-	float* centerTrans = translateMatrix(defaultMatrix, (Vector3){-0.5, 0, -0.5});
+	float* centerTrans = translateMatrix(defaultMatrix, (Vector3){-object->scale.x * 0.5, 0, -object->scale.z * 0.5});
 	float* partScale = scaleMatrix(centerTrans, object->scale);
 	float* partRot = rotateMatrix(partScale, (Vector3){
 		client.gameWorld->currCamera->rot.x + HALFPI,
