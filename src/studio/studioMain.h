@@ -21,6 +21,7 @@ typedef enum StudioPanelType{
 	STUDIOPANEL_EXPLORER,
 	STUDIOPANEL_PROPERTIES,
 	STUDIOPANEL_CONSOLE,
+	STUDIOPANEL_MAX,
 } StudioPanelType;
 
 typedef struct StudioPanel{

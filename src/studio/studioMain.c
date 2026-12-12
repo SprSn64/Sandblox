@@ -10,6 +10,7 @@
 #include <string.h>
 #include <math.h>
 
+#include "../cjosn/cJSON.h"
 #include "../gamefile.h"
 #include "../math.h"
 #include "../entities.h"
@@ -31,6 +32,8 @@ extern float timer;
 
 extern float* defaultMatrix;
 extern Font defaultFont;
+
+extern char* basePath;
 
 Font studioFont;
 SDL_Texture *studioFontTex = NULL;
@@ -57,27 +60,17 @@ extern TextureRef *cursorTex;
 
 extern TextureRef *textBufferTex;
 
-StudioPanel testGamePanel = {STUDIOPANEL_GAMEVIEW, NULL, false, NULL};
-StudioPanel testToolPanel = {STUDIOPANEL_TOOLBAR, NULL, false, NULL};
-StudioPanel toolGameSplit = {STUDIOPANEL_SPLIT, NULL, false, NULL};
+StudioPanel* headPanel = NULL;
 
-StudioPanel testExplorerPanel = {STUDIOPANEL_EXPLORER, NULL, false, NULL};
-StudioPanel gameExplorerSplit = {STUDIOPANEL_SPLIT, NULL, false, NULL};
-
-StudioPanel bannerSplitPanel = {STUDIOPANEL_SPLIT, NULL, false, NULL};
-StudioPanel bannarPanel = {STUDIOPANEL_BANNER, NULL, false, NULL};
-
-void drawTextureSlice(TextureRef* buffer, TextureRef* tex, SDL_Rect src, SDL_Rect dest){
-	bufferGlSlice(buffer, tex, src);
-
-	float* destMatrix = genMatrix(
-		(Vector3){((float)dest.x / (windowScale.x >> 1) - 1) * aspectRatio, -(float)(dest.y) / (windowScale.y >> 1) + 1, 0}, 
-		(Vector3){(float)dest.w / (windowScale.x >> 1) * aspectRatio, 0, (float)dest.h / (windowScale.y >> 1)}, 
-		(Vector3){HALFPI, 0, 0}
-	);
-	drawMeshOpenGL(planePrim, destMatrix, (SDL_FColor){1, 1, 1, 1}, buffer);
-	free(destMatrix);
-}
+char* panelTypeNames[STUDIOPANEL_MAX] = {
+	"split",
+	"gameview",
+	"banner",
+	"toolbar",
+	"explorer",
+	"properties",
+	"console"
+};
 
 void initPanel(StudioPanel* panel);
 void updatePanel(StudioPanel* panel, SDL_Rect area);
@@ -93,6 +86,113 @@ void parentPanel(StudioPanel* panel, StudioPanel* split, bool target){
 		handler->childB = panel;
 	else
 		handler->childA = panel;
+}
+
+StudioPanel* studioPanelFromJSON(cJSON* obj){
+	if(!obj) return NULL;
+
+	cJSON* type = cJSON_GetObjectItem(obj, "type");
+	if(!type || !cJSON_IsString(type)) return NULL;
+
+	int newType = -1;
+	for(int i=0; i<STUDIOPANEL_MAX; i++){
+		if(!strcmp(type->valuestring, panelTypeNames[i])){
+			newType = i; 
+			break;
+		}
+	}
+	if(newType == -1) return NULL;
+
+	StudioPanel* newPanel = malloc(sizeof(StudioPanel));
+	if(!newPanel) return NULL;
+    
+	newPanel->type = newType;
+	newPanel->handler = NULL;
+	newPanel->mouseOver = false;
+	newPanel->parent = NULL;
+
+	initPanel(newPanel);
+
+	if(newType == STUDIOPANEL_SPLIT){
+		SplitPanelHandler* handler = newPanel->handler;
+
+		cJSON* ratio = cJSON_GetObjectItem(obj, "ratio");
+		if(ratio && cJSON_IsNumber(ratio)) {
+		  	handler->ratio = ratio->valuedouble;
+		}
+
+		cJSON* vert = cJSON_GetObjectItem(obj, "vert");
+		handler->vert = vert && cJSON_IsTrue(vert);
+
+		cJSON* childA = cJSON_GetObjectItem(obj, "childA");
+		if(childA && cJSON_IsObject(childA)){
+			StudioPanel* childPanelA = studioPanelFromJSON(childA);
+			if(childPanelA){
+				childPanelA->parent = newPanel;
+				handler->childA = childPanelA;
+			}
+		}
+
+		cJSON* childB = cJSON_GetObjectItem(obj, "childB");
+		if(childB && cJSON_IsObject(childB)){
+			StudioPanel* childPanelB = studioPanelFromJSON(childB);
+		  	if(childPanelB){
+				childPanelB->parent = newPanel;
+				handler->childB = childPanelB;
+			}
+		}
+	}
+
+	return newPanel;
+}
+
+void loadStudioLayout(){
+	FILE* file = fopen("assets/studiopref.json", "r");
+	if(!file) {
+		printf("Failed to open studio preferences\n");
+		return;
+	}
+    
+	fseek(file, 0, SEEK_END);
+	long fileSize = ftell(file);
+	fseek(file, 0, SEEK_SET);
+    
+	char* content = malloc(fileSize + 1);
+	int readThing = fread(content, 1, fileSize, file); (void)readThing;
+	content[fileSize] = '\0';
+	fclose(file);
+
+	cJSON* json = cJSON_Parse(content);
+	if(!json) {
+		printf("Failed to parse studio preference JSON %s\n", cJSON_GetErrorPtr());
+		free(content);
+		return;
+	}
+
+	cJSON* layout = cJSON_GetObjectItem(json, "layout");
+	if(!layout || !cJSON_IsObject(layout)) {
+		printf("No layout found in JSON\n");
+ 		cJSON_Delete(json);
+		free(content);
+		return;
+	}
+
+	headPanel = studioPanelFromJSON(layout);
+
+	cJSON_Delete(json);
+	free(content);
+}
+
+void drawTextureSlice(TextureRef* buffer, TextureRef* tex, SDL_Rect src, SDL_Rect dest){
+	bufferGlSlice(buffer, tex, src);
+
+	float* destMatrix = genMatrix(
+		(Vector3){((float)dest.x / (windowScale.x >> 1) - 1) * aspectRatio, -(float)(dest.y) / (windowScale.y >> 1) + 1, 0}, 
+		(Vector3){(float)dest.w / (windowScale.x >> 1) * aspectRatio, 0, (float)dest.h / (windowScale.y >> 1)}, 
+		(Vector3){HALFPI, 0, 0}
+	);
+	drawMeshOpenGL(planePrim, destMatrix, (SDL_FColor){1, 1, 1, 1}, buffer);
+	free(destMatrix);
 }
 
 void initStudio(){
@@ -112,36 +212,15 @@ void initStudio(){
 	toolButtonTex = loadTexture("assets/textures/studio/studiobuttons.png", true);
 	bannerButtonTex = loadTexture("assets/textures/studio/bannerbuttons.png", true);
 
-	initPanel(&toolGameSplit); initPanel(&testGamePanel); initPanel(&testToolPanel);
-	initPanel(&bannerSplitPanel); initPanel(&bannarPanel); 
-
-	initPanel(&testExplorerPanel); initPanel(&gameExplorerSplit);
-
-	parentPanel(&bannarPanel, &bannerSplitPanel, false);
-	parentPanel(&testToolPanel, &toolGameSplit, false);
-	parentPanel(&testGamePanel, &toolGameSplit, true);
-
-	parentPanel(&toolGameSplit, &gameExplorerSplit, false);
-	parentPanel(&testExplorerPanel, &gameExplorerSplit, true);
-
-	parentPanel(&gameExplorerSplit, &bannerSplitPanel, true);
-
-	SplitPanelHandler* testSplitHandler = toolGameSplit.handler;
-	testSplitHandler->ratio = 0.05;
-
-	SplitPanelHandler* explorerSplitHandler = gameExplorerSplit.handler;
-	explorerSplitHandler->ratio = 0.8;
-
-	SplitPanelHandler* bannerSplitHandler = bannerSplitPanel.handler;
-	bannerSplitHandler->ratio = 0.1; bannerSplitHandler->vert = true;
+	loadStudioLayout();
 }
 
 void updateStudio(){
-	updatePanel(&bannerSplitPanel, (SDL_Rect){0, 0, windowScale.x, windowScale.y});
+	if(headPanel) updatePanel(headPanel, (SDL_Rect){0, 0, windowScale.x, windowScale.y});
 }
 
 void renderStudio(){
-	drawPanel(&bannerSplitPanel, (SDL_Rect){0, 0, windowScale.x, windowScale.y});
+	if(headPanel) drawPanel(headPanel, (SDL_Rect){0, 0, windowScale.x, windowScale.y});
 
 	/*if(SDL_GetWindowFlags(window) & SDL_WINDOW_MOUSE_FOCUS){
 		float* cursorMatrix = genMatrix(
@@ -313,9 +392,6 @@ void gamePanelDraw(StudioPanel* panel, SDL_Rect area){
 	if(!handler->buffer || !handler->camera) return;
 
 	Camera* targetCamera = handler->camera;
-	if(focusObject && focusObject->classData == &cameraClass){
-		targetCamera = focusObject->objOther;
-	}
 
 	if(handler->buffer)freeFrameBuffer(handler->buffer);
 	handler->buffer = newFrameBuffer(area.w, area.h);

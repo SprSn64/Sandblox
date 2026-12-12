@@ -1,0 +1,51 @@
+{
+	"theme": "dark",
+	"layout": {
+		"type": "split",
+		"ratio": 0.1,
+		"vert": true,
+		
+		"childA": {
+			"type": "banner"
+		},
+		"childB": {
+			"type": "split",
+			"ratio": 0.8,
+			"vert": false,
+			
+			"childA": {
+				"type": "split",
+				"ratio": 0.75,
+				"vert": true,
+				
+				"childA": {
+					"type": "split",
+					"ratio": 0.05,
+					"vert": false,
+					
+					"childA": {
+						"type": "toolbar"
+					},
+					"childB": {
+						"type": "gameview"
+					}
+				},
+				"childB": {
+					"type": "console"
+				}
+			},
+			"childB": {
+				"type": "split",
+				"ratio": 0.5,
+				"vert": true,
+				
+				"childA": {
+					"type": "explorer"
+				},
+				"childB": {
+					"type": "properties"
+				}
+			}
+		}
+	}
+}
