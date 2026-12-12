@@ -5,15 +5,23 @@
 #include <math.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include "cjosn/cJSON.h"
 
+#include "utils.h"
 #include "entities.h"
 #include "instances.h"
 #include "renderer.h"
+#include "mesh.h"
 #include "math.h"
 #include "physics.h"
 #include "opengl.h"
 #include "bones.h"
 #include "network/server.h"
+
+#include "gamefile.h"
+
+extern char* basePath;
+extern char currPath[1024];
 
 extern ClientData client;
 extern GameWorld game;
@@ -214,7 +222,7 @@ void playerDestroy(DataObj* object){
 	free(object->objVel); free(object->objColl);
 	if(object->objOther)free(object->objOther);
 }
-DataType playerClass = {"Player\0", 2, 0, playerInit, playerUpdate, playerDraw, playerDestroy};
+DataType playerClass = {"Player\0", 2, 0, playerInit, playerUpdate, playerDraw, playerDestroy, NULL, NULL};
 
 void accessoryUpdate(DataObj* object){
 	if(object->parent->classData == &playerClass){
@@ -233,8 +241,75 @@ void accessoryDraw(DataObj* object){
 	TextureRef *itemTex = object->props[OBJVAL_TEXTURE];
 	drawMeshOpenGL(object->props[OBJVAL_MESH], object->transform, ConvertSDLColour(object->colour), itemTex);
 }
-DataType accessoryClass = {"Accessory\0", 10, 0, NULL, accessoryUpdate, accessoryDraw, NULL};
-DataType meshClass = (DataType){"Mesh\0", 4, 0, NULL, NULL, NULL, NULL};
+DataType accessoryClass = {"Accessory\0", 10, 0, NULL, accessoryUpdate, accessoryDraw, NULL, NULL, NULL};
+
+void meshInit(DataObj* object){
+	MeshData* meshData = malloc(sizeof(MeshData));
+	meshData->mesh = NULL;
+	meshData->diffuse = NULL;
+	meshData->normal = NULL;
+
+	object->objOther = meshData;
+}
+void meshDestroy(DataObj* object){
+	MeshData* meshData = object->objOther;
+	if(meshData)
+		free(meshData);
+}
+void meshLoad(DataObj* object, void* json){
+	if(!json) return;
+	cJSON* obj = (cJSON*)json;
+
+	MeshData* meshData = object->objOther;
+
+	cJSON* texture = cJSON_GetObjectItem(obj, "texture");
+	cJSON* meshFile = cJSON_GetObjectItem(obj, "mesh");
+	cJSON* meshType = cJSON_GetObjectItem(obj, "meshType");
+	cJSON* meshParams = cJSON_GetObjectItem(obj, "meshParams");
+
+	Mesh* mesh = NULL;
+	if(meshFile && cJSON_IsString(meshFile)) {
+		if(meshFile->valuestring[0] == '.' && meshFile->valuestring[1] == '/'){
+			char* meshString = joinDirectories(currPath, meshFile->valuestring);
+			mesh = loadMeshFromObj(meshString, false);
+			free(meshString);
+			sprintf(mesh->filePath, "%s", meshFile->valuestring);
+		}else
+			mesh = loadMeshFromObj(meshFile->valuestring, false);
+		if(!mesh){
+			char* warningLog = malloc(512);
+			sprintf(warningLog, "Failed to load mesh from %s\n", meshFile->valuestring);
+			logToConsole(warningLog, CONSOLELOG_WARNING);
+		}
+	} else if(meshType && meshParams && cJSON_IsString(meshType)) {
+		mesh = createMeshByType(meshType->valuestring, meshParams);
+		if(!mesh)
+		printf("Failed to generate procedural mesh: %s\n", meshType->valuestring);
+	}
+    
+	if(mesh)
+		meshData->mesh = mesh;
+    
+	TextureRef* tex = NULL;
+	if(texture && cJSON_IsString(texture)) {
+		if(texture->valuestring[0] == '.' && texture->valuestring[1] == '/'){
+			char* texString = joinDirectories(currPath, texture->valuestring);
+			tex = loadTexture(texString, false);
+			free(texString);
+		}else 
+			tex = loadTexture(texture->valuestring, false);
+	  
+		if(!tex){
+			char* warningLog = malloc(512);
+			sprintf(warningLog, "Failed to load texture from %s\n", texture->valuestring);
+			logToConsole(warningLog, CONSOLELOG_WARNING);
+		}
+	}
+	if(tex) {
+		meshData->diffuse = tex;
+	}
+}
+DataType meshClass = (DataType){"Mesh\0", 4, 0, meshInit, NULL, NULL, meshDestroy, NULL, meshLoad};
 
 void blockInit(DataObj* object){
 	(void)object;
@@ -246,8 +321,10 @@ void blockDraw(DataObj* object){
 	float *meshTransform = object->transform;
 	float *meshMatrix;
 	if(meshItem){
-		if(meshItem->props[OBJVAL_MESH]) itemMesh = meshItem->props[OBJVAL_MESH];
-		if(meshItem->props[OBJVAL_TEXTURE]) itemTex = meshItem->props[OBJVAL_TEXTURE];
+		MeshData* meshHandler = meshItem->objOther;
+
+		if(meshHandler->mesh) itemMesh = meshHandler->mesh;
+		if(meshHandler->diffuse) itemTex = meshHandler->diffuse;
 		meshMatrix = genMatrix(meshItem->pos, meshItem->scale, meshItem->rot);
 		meshTransform = multMatrix(meshMatrix, object->transform);
 	}
@@ -257,14 +334,14 @@ void blockDraw(DataObj* object){
 		free(meshMatrix);
 	}
 }
-DataType blockClass = {"Block\0", 3, 0, blockInit, NULL, blockDraw, NULL};
+DataType blockClass = {"Block\0", 3, 0, blockInit, NULL, blockDraw, NULL, NULL, NULL};
 
 void homerDraw(DataObj* object){
 	drawBillboard(homerTex, (SDL_FRect){0, 0, 300, 500}, object->pos, (SDL_FPoint){1.5, 2.5}, (SDL_FPoint){3, 5});
 }
-DataType fuckingBeerdrinkerClass = {"beer drinker\0", 666, 0, NULL, NULL, homerDraw, NULL};
+DataType fuckingBeerdrinkerClass = {"beer drinker\0", 666, 0, NULL, NULL, homerDraw, NULL, NULL, NULL};
 
-DataType groupClass = {"Group\0", 5, 0, NULL, NULL, NULL, NULL};
+DataType groupClass = {"Group\0", 5, 0, NULL, NULL, NULL, NULL, NULL, NULL};
 
 extern float aspectRatio;
 void cameraInit(DataObj* object){
@@ -297,7 +374,7 @@ void cameraDraw(DataObj* object){
 void cameraDestroy(DataObj* object){
 	free(object->props[OBJVAL_OTHER]);
 }
-DataType cameraClass = {"Camera\0", 6, 0, cameraInit, cameraUpdate, cameraDraw, cameraDestroy};
+DataType cameraClass = {"Camera\0", 6, 0, cameraInit, cameraUpdate, cameraDraw, cameraDestroy, NULL, NULL};
 
 extern Mesh* planePrim;
 void imageDraw(DataObj* object){
@@ -305,7 +382,7 @@ void imageDraw(DataObj* object){
 	if(!itemTex) return;
 	drawMeshOpenGL(planePrim, object->transform, ConvertSDLColour(object->colour), itemTex);
 }
-DataType imageClass = {"Image\0", 8, 0, NULL, NULL, imageDraw, NULL};
+DataType imageClass = {"Image\0", 8, 0, NULL, NULL, imageDraw, NULL, NULL, NULL};
 
 extern Mesh* boneMesh;
 void armatureInit(DataObj* object){
@@ -331,7 +408,7 @@ void armatureDraw(DataObj* object){
 void armatureDestroy(DataObj* object){
 	free(object->props[OBJVAL_OTHER]);
 }
-DataType armatureClass = {"Armature\0", 11, 0, armatureInit, armatureUpdate, armatureDraw, armatureDestroy};
+DataType armatureClass = {"Armature\0", 11, 0, armatureInit, armatureUpdate, armatureDraw, armatureDestroy, NULL, NULL};
 
 Particle* addParticle(ParticleEmitter* emitter, Vector3 pos){
 	if(!emitter) return NULL;
@@ -455,7 +532,7 @@ void particleDestroy(DataObj* object){
 
 	free(emitter);
 }
-DataType particleClass = {"Particles\0", 12, 0, particleInit, particleUpdate, particleDraw, particleDestroy};
+DataType particleClass = {"Particles\0", 12, 0, particleInit, particleUpdate, particleDraw, particleDestroy, NULL, NULL};
 
 void objSpinFunc(DataObj* object){
 	object->parent->rot = vec3Add(object->parent->rot, (Vector3){0.02, 0.01, 0.005});
@@ -478,7 +555,7 @@ void scriptUpdate(DataObj* object){
 	if(scriptFunc != NULL)
 		scriptFunc->func(object);
 }
-DataType scriptClass = {"Script\0", 9, 0, NULL, scriptUpdate, NULL, NULL};
+DataType scriptClass = {"Script\0", 9, 0, NULL, scriptUpdate, NULL, NULL, NULL, NULL};
 
 extern TextureRef* textBubbleTex;
 void textBubbleInit(DataObj* object){
@@ -559,4 +636,4 @@ void textBubbleDestroy(DataObj* object){
 	if(handler->text)free(handler->text);
 	free(handler);
 }
-DataType textBubbleClass = {"Text Bubble\0", 13, 0, textBubbleInit, textBubbleUpdate, textBubbleDraw, textBubbleDestroy};
+DataType textBubbleClass = {"Text Bubble\0", 13, 0, textBubbleInit, textBubbleUpdate, textBubbleDraw, textBubbleDestroy, NULL, NULL};

@@ -10,7 +10,7 @@
 #include <string.h>
 #include <math.h>
 
-#include "gamefile.h"
+#include "../gamefile.h"
 #include "../math.h"
 #include "../entities.h"
 #include "../instances.h"

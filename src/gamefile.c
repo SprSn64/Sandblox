@@ -1,8 +1,10 @@
 #include "gamefile.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "cjosn/cJSON.h"
+
 #include "instances.h"
 #include "entities.h"
 #include "renderer.h"
@@ -10,23 +12,6 @@
 #include "math.h"
 #include "utils.h"
 #include "network/server.h"
-
-#ifdef _WIN32
-// shitty windows deoesnt have strndup
-char *strndup(const char *s, size_t n) {
-    size_t len = 0;
-    while (len < n && s[len]) {
-        len++;
-    }
-    
-    char *p = (char *)malloc(len + 1);
-    if (p) {
-        memcpy(p, s, len);
-        p[len] = '\0';
-    }
-    return p;
-}
-#endif
 
 extern ClientData client;
 extern DataObj gameHeader;
@@ -295,6 +280,10 @@ particleSkip:
         else
             free(newScript);
     }
+
+	if(objClass->load){
+		objClass->load(newObj, obj);
+	}
     
     if(children && cJSON_IsArray(children)) {
         int childCount = cJSON_GetArraySize(children);

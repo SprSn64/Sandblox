@@ -57,6 +57,9 @@ typedef struct{
 	void (*update)(DataObj*);
 	void (*draw)(DataObj*);
 	void (*destroy)(DataObj*);
+
+	void (*save)(DataObj*); //for saving object to json file
+	void (*load)(DataObj*, void*); //for loading object from json file;
 } DataType;
 
 typedef enum objValues{ //array items for the pointers (the void *values)

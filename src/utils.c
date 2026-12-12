@@ -5,6 +5,23 @@
 #include <stdlib.h>
 #include <math.h>
 
+#ifdef _WIN32
+// shitty windows deoesnt have strndup
+char *strndup(const char *s, size_t n) {
+	size_t len = 0;
+	while(len < n && s[len]){
+		len++;
+	}
+    
+	char *p = (char *)malloc(len + 1);
+	if(p){
+		memcpy(p, s, len);
+		p[len] = '\0';
+	}
+	return p;
+}
+#endif
+
 char* loadTextFile(char* dir){ 
     FILE *file = fopen(dir, "r");
     if (!file){
@@ -86,7 +103,7 @@ uint32_t getUnicode(char* string, uint32_t* charIndex){
 uint32_t unicodeLength(char* string){
 	uint32_t charIndex = 0;
 	uint32_t charCount = 0;
-	while(string[charIndex] != '\0'){
+	while(string[charIndex]){
 		getUnicode(string, &charIndex);
 		charCount++;
 	}

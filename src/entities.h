@@ -19,6 +19,13 @@ typedef struct PlayerData{
 } PlayerData;
 extern DataType playerClass;
 
+typedef struct MeshData{
+	Mesh* mesh;
+	TextureRef* diffuse;
+	TextureRef* normal;
+} MeshData;
+extern DataType meshClass;
+
 typedef struct ParticleEmitter ParticleEmitter;
 typedef struct Particle{
 	ParticleEmitter* parent;
@@ -65,7 +72,6 @@ void homerDraw(DataObj* object);
 void scriptUpdate(dataObj* object);*/
 
 extern DataType blockClass;
-extern DataType meshClass;
 extern DataType groupClass;
 //extern DataType lightClass;
 extern DataType imageClass;
